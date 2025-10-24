@@ -4,24 +4,66 @@
   <meta charset="UTF-8">
   <title>Список задач</title>
   <style>
+    :root {
+      color-scheme: light;
+    }
+
     body {
-      font-family: Arial, sans-serif;
-      background: linear-gradient(135deg, #f5f7fa 0%, #e6ecf8 100%);
+      font-family: "Inter", "Segoe UI", Arial, sans-serif;
       margin: 0;
       padding: 40px 20px;
       min-height: 100vh;
       display: flex;
       justify-content: center;
       align-items: center;
+      position: relative;
+      background: radial-gradient(circle at 20% 20%, rgba(99, 102, 241, 0.18) 0%, rgba(99, 102, 241, 0) 55%),
+                  radial-gradient(circle at 80% 15%, rgba(244, 114, 182, 0.18) 0%, rgba(244, 114, 182, 0) 52%),
+                  radial-gradient(circle at 50% 90%, rgba(45, 212, 191, 0.2) 0%, rgba(45, 212, 191, 0) 55%),
+                  #eff3ff;
+      overflow: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: -40%;
+      z-index: -2;
+      filter: blur(120px);
+      opacity: 0.65;
+      animation: floatLayers 24s linear infinite;
+    }
+
+    body::before {
+      background: conic-gradient(from 120deg, rgba(59, 130, 246, 0.45), rgba(236, 72, 153, 0.35), rgba(20, 184, 166, 0.4), rgba(59, 130, 246, 0.45));
+    }
+
+    body::after {
+      z-index: -3;
+      background: conic-gradient(from -60deg, rgba(14, 165, 233, 0.35), rgba(244, 114, 182, 0.38), rgba(129, 140, 248, 0.45), rgba(14, 165, 233, 0.35));
+      animation-direction: reverse;
     }
 
     .todo-app {
       width: 100%;
-      max-width: 480px;
-      background: rgba(255, 255, 255, 0.94);
-      padding: 28px 32px;
-      border-radius: 18px;
-      box-shadow: 0 24px 40px rgba(15, 23, 42, 0.12);
+      max-width: 520px;
+      background: rgba(255, 255, 255, 0.88);
+      padding: 32px 36px;
+      border-radius: 22px;
+      box-shadow: 0 32px 60px rgba(15, 23, 42, 0.18);
+      backdrop-filter: blur(12px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .todo-app::before {
+      content: "";
+      position: absolute;
+      inset: -60px;
+      background: radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.12), transparent 55%),
+                  radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.12), transparent 50%);
+      z-index: -1;
     }
 
     h1 {
@@ -90,7 +132,7 @@
       margin: 0;
     }
 
-    li {
+    ul li {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -100,6 +142,20 @@
       border-radius: 12px;
       background: rgba(249, 251, 255, 0.95);
       box-shadow: 0 6px 12px rgba(15, 23, 42, 0.05);
+      opacity: 0;
+      transform: translateY(14px) scale(0.98);
+      transition: opacity 0.35s ease, transform 0.35s ease, filter 0.35s ease;
+    }
+
+    ul li.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    ul li.removing {
+      opacity: 0;
+      transform: translateY(12px) scale(0.96);
+      filter: blur(2px);
     }
 
     li span {
@@ -128,6 +184,18 @@
 
     li button:active {
       transform: translateY(0);
+    }
+
+    @keyframes floatLayers {
+      0% {
+        transform: rotate(0deg) scale(1);
+      }
+      50% {
+        transform: rotate(180deg) scale(1.05);
+      }
+      100% {
+        transform: rotate(360deg) scale(1);
+      }
     }
   </style>
 </head>
@@ -159,7 +227,14 @@
       deleteButton.textContent = 'Удалить';
 
       deleteButton.addEventListener('click', () => {
-        taskList.removeChild(listItem);
+        listItem.classList.add('removing');
+        const handleTransitionEnd = (event) => {
+          if (event.propertyName === 'opacity') {
+            listItem.removeEventListener('transitionend', handleTransitionEnd);
+            taskList.removeChild(listItem);
+          }
+        };
+        listItem.addEventListener('transitionend', handleTransitionEnd);
       });
 
       listItem.appendChild(taskText);
@@ -175,6 +250,9 @@
 
       const taskItem = createTaskItem(trimmedValue);
       taskList.appendChild(taskItem);
+      requestAnimationFrame(() => {
+        taskItem.classList.add('visible');
+      });
       taskInput.value = '';
       updateButtonState();
       taskInput.focus();
